@@ -1,0 +1,1372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TextTidy — Paragraph Summariser</title>
+    <meta
+      name="description"
+      content="A clean, dark-mode paragraph summariser with prepared sample summaries, length toggles, live word counts, and one-click copy."
+    />
+    <meta property="og:title" content="TextTidy — Paragraph Summariser" />
+    <meta
+      property="og:description"
+      content="A clean, dark-mode paragraph summariser with prepared sample summaries, length toggles, live word counts, and one-click copy."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0e0e10;
+        --surface: #151518;
+        --surface-hover: #1b1b20;
+        --surface-active: #1f1d19;
+        --surface-control: #111114;
+        --border: rgba(255, 255, 255, 0.085);
+        --border-hover: rgba(255, 255, 255, 0.16);
+        --border-accent: rgba(224, 164, 88, 0.55);
+        --text-primary: #f2f1ed;
+        --text-secondary: #c5c4bf;
+        --text-muted: #8f8f96;
+        --accent: #e0a458;
+        --accent-hover: #eab570;
+        --accent-soft: rgba(224, 164, 88, 0.12);
+        --accent-ink: #14110c;
+        --success: #7ecf9b;
+        --success-soft: rgba(126, 207, 155, 0.14);
+        --focus-ring: rgba(224, 164, 88, 0.65);
+
+        --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-prose: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        --radius-lg: 14px;
+        --radius-md: 10px;
+        --radius-sm: 7px;
+        --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        color-scheme: dark;
+        background-color: var(--bg);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font-ui);
+        font-size: 15px;
+        line-height: 1.55;
+        letter-spacing: 0.005em;
+        color: var(--text-primary);
+        background-color: var(--bg);
+        background-image: radial-gradient(
+          ellipse 80% 50% at 50% -10%,
+          rgba(224, 164, 88, 0.055),
+          transparent 70%
+        );
+        display: flex;
+        flex-direction: column;
+      }
+
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+
+      button:focus-visible,
+      a:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+
+      /* Top bar — clean single-row layout */
+      .site-header {
+        border-bottom: 1px solid var(--border);
+      }
+
+      .header-inner {
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .brand {
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--text-primary);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .header-action {
+        appearance: none;
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--text-secondary);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        padding: 8px 14px;
+        min-height: 36px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition:
+          background-color 160ms var(--ease),
+          border-color 160ms var(--ease),
+          color 160ms var(--ease);
+      }
+
+      .header-action:hover:not(:disabled) {
+        background-color: var(--surface-hover);
+        border-color: var(--border-hover);
+        color: var(--text-primary);
+      }
+
+      .header-action:disabled {
+        opacity: 0.38;
+        cursor: default;
+      }
+
+      /* Main layout */
+      .main {
+        flex: 1;
+        padding-top: 28px;
+        padding-bottom: 44px;
+      }
+
+      .intro {
+        max-width: 720px;
+        margin-bottom: 26px;
+      }
+
+      .intro h1 {
+        margin: 0 0 8px;
+        font-size: clamp(1.75rem, 2.7vw, 2.25rem);
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: -0.025em;
+        text-wrap: balance;
+        color: var(--text-primary);
+      }
+
+      .intro p {
+        margin: 0;
+        font-size: 0.9375rem;
+        line-height: 1.55;
+        color: var(--text-muted);
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr);
+        gap: 32px;
+        align-items: start;
+      }
+
+      /* Section labels */
+      .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 36px;
+        margin-bottom: 12px;
+      }
+
+      .section-label {
+        margin: 0;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        letter-spacing: 0;
+      }
+
+      .section-meta {
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      /* Topic selector cards */
+      .topic-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .topic-card {
+        appearance: none;
+        width: 100%;
+        text-align: left;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 14px 16px;
+        cursor: pointer;
+        display: grid;
+        grid-template-columns: 26px minmax(0, 1fr);
+        gap: 3px 12px;
+        align-items: start;
+        transition:
+          background-color 180ms var(--ease),
+          border-color 180ms var(--ease),
+          transform 180ms var(--ease);
+      }
+
+      .topic-card:hover {
+        background-color: var(--surface-hover);
+        border-color: var(--border-hover);
+        transform: translateY(-1px);
+      }
+
+      .topic-card:active {
+        transform: translateY(0);
+      }
+
+      .topic-card[aria-pressed='true'] {
+        background-color: var(--surface-active);
+        border-color: var(--border-accent);
+      }
+
+      .topic-index {
+        grid-row: 1 / span 3;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+        padding-top: 3px;
+        transition: color 180ms var(--ease);
+      }
+
+      .topic-card[aria-pressed='true'] .topic-index {
+        color: var(--accent);
+      }
+
+      .topic-title {
+        font-size: 0.96875rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+      }
+
+      .topic-meta {
+        font-size: 0.78125rem;
+        color: var(--text-muted);
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .topic-excerpt {
+        font-size: 0.84375rem;
+        color: var(--text-secondary);
+        opacity: 0.82;
+        line-height: 1.5;
+        margin-top: 3px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      /* Length segmented toggle */
+      .result-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 36px;
+        margin-bottom: 12px;
+      }
+
+      .segmented {
+        position: relative;
+        display: inline-grid;
+        grid-template-columns: 1fr 1fr;
+        background-color: var(--surface-control);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 3px;
+        min-width: 172px;
+      }
+
+      .segmented-thumb {
+        position: absolute;
+        top: 3px;
+        bottom: 3px;
+        left: 3px;
+        width: calc(50% - 3px);
+        background-color: var(--accent);
+        border-radius: 5px;
+        transform: translateX(0%);
+        transition: transform 220ms var(--ease);
+        pointer-events: none;
+      }
+
+      .segmented[data-length='medium'] .segmented-thumb {
+        transform: translateX(100%);
+      }
+
+      .segmented-btn {
+        position: relative;
+        z-index: 1;
+        appearance: none;
+        background: transparent;
+        border: 0;
+        border-radius: 5px;
+        padding: 5px 14px;
+        min-height: 30px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: color 180ms var(--ease);
+      }
+
+      .segmented-btn:hover:not([aria-checked='true']) {
+        color: var(--text-primary);
+      }
+
+      .segmented-btn[aria-checked='true'] {
+        color: var(--accent-ink);
+      }
+
+      .length-hint {
+        margin: 10px 0 0;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      /* Result column */
+      .result-column {
+        min-width: 0;
+      }
+
+      .result-card {
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 24px 26px;
+        min-height: 296px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Empty state */
+      .empty-state {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 36px 20px;
+      }
+
+      .empty-icon {
+        width: 48px;
+        height: 48px;
+        margin-bottom: 18px;
+        color: var(--text-muted);
+        opacity: 0.72;
+      }
+
+      .empty-state h2 {
+        margin: 0 0 8px;
+        font-size: 1.125rem;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: var(--text-primary);
+      }
+
+      .empty-state p {
+        margin: 0 0 22px;
+        max-width: 36ch;
+        font-size: 0.90625rem;
+        line-height: 1.6;
+        color: var(--text-muted);
+      }
+
+      .empty-cta {
+        appearance: none;
+        background-color: var(--accent);
+        color: var(--accent-ink);
+        border: 0;
+        border-radius: var(--radius-sm);
+        padding: 10px 18px;
+        min-height: 42px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background-color 160ms var(--ease),
+          transform 160ms var(--ease);
+      }
+
+      .empty-cta:hover {
+        background-color: var(--accent-hover);
+        transform: translateY(-1px);
+      }
+
+      .empty-cta:active {
+        transform: translateY(0);
+      }
+
+      /* Populated summary content with smooth fade */
+      .summary-content {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        opacity: 1;
+        transform: translateY(0);
+        transition:
+          opacity 240ms var(--ease),
+          transform 240ms var(--ease);
+      }
+
+      .summary-content.is-updating {
+        opacity: 0;
+        transform: translateY(6px);
+        transition:
+          opacity 110ms ease-out,
+          transform 110ms ease-out;
+      }
+
+      @keyframes fadeRise {
+        from {
+          opacity: 0;
+          transform: translateY(7px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .result-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .result-heading-group {
+        min-width: 0;
+      }
+
+      .result-title {
+        margin: 0;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: var(--text-primary);
+        line-height: 1.3;
+      }
+
+      .result-subtitle {
+        margin: 3px 0 0;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      .copy-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        background-color: var(--accent-soft);
+        border: 1px solid var(--border-accent);
+        border-radius: var(--radius-sm);
+        color: var(--accent);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        padding: 9px 14px;
+        min-width: 138px;
+        min-height: 38px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition:
+          background-color 160ms var(--ease),
+          border-color 160ms var(--ease),
+          color 160ms var(--ease),
+          transform 160ms var(--ease);
+      }
+
+      .copy-btn:hover {
+        background-color: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .copy-btn.is-copied {
+        background-color: var(--success-soft);
+        border-color: rgba(126, 207, 155, 0.5);
+        color: var(--success);
+      }
+
+      .copy-btn svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+
+      .summary-body {
+        padding: 24px 0 26px;
+        flex: 1;
+      }
+
+      .summary-text {
+        margin: 0;
+        font-family: var(--font-prose);
+        font-size: 1.21875rem;
+        line-height: 1.68;
+        color: var(--text-primary);
+        max-width: 60ch;
+      }
+
+      /* Word count stats strip */
+      .stats-strip {
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .stat-item {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .stat-label {
+        font-size: 0.78125rem;
+        color: var(--text-muted);
+      }
+
+      .stat-value {
+        font-family: var(--font-mono);
+        font-size: 1.125rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-primary);
+      }
+
+      .stat-value.is-accent {
+        color: var(--accent);
+      }
+
+      .ratio-track {
+        height: 4px;
+        width: 100%;
+        border-radius: 999px;
+        background-color: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+
+      .ratio-fill {
+        height: 100%;
+        width: 100%;
+        border-radius: 999px;
+        background-color: var(--accent);
+        transform-origin: left center;
+        transform: scaleX(0);
+        transition: transform 320ms var(--ease);
+      }
+
+      /* Original paragraph below result card (unboxed editorial layout) */
+      .original-panel {
+        margin-top: 28px;
+        padding-top: 22px;
+        border-top: 1px solid var(--border);
+        animation: fadeRise 300ms var(--ease) both;
+      }
+
+      .original-text {
+        margin: 0;
+        font-family: var(--font-prose);
+        font-size: 0.984375rem;
+        line-height: 1.74;
+        color: var(--text-secondary);
+        max-width: 65ch;
+      }
+
+      /* Footer */
+      .site-footer {
+        border-top: 1px solid var(--border);
+        padding: 20px 0;
+      }
+
+      .footer-text {
+        margin: 0;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      /* Responsive layout */
+      @media (max-width: 900px) {
+        .main {
+          padding-top: 28px;
+          padding-bottom: 44px;
+        }
+
+        .intro {
+          margin-bottom: 28px;
+        }
+
+        .workspace {
+          grid-template-columns: 1fr;
+          gap: 28px;
+        }
+
+        .result-card {
+          min-height: 260px;
+          padding: 22px;
+        }
+      }
+
+      @media (max-width: 520px) {
+        .container {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+
+        .header-inner {
+          height: 58px;
+        }
+
+        .header-action {
+          min-height: 40px;
+          padding: 8px 12px;
+        }
+
+        .topic-card {
+          padding: 14px 15px;
+          min-height: 44px;
+        }
+
+        .result-toolbar {
+          flex-wrap: wrap;
+        }
+
+        .segmented {
+          width: 100%;
+          min-width: 0;
+        }
+
+        .segmented-btn {
+          min-height: 44px;
+        }
+
+        .result-header {
+          flex-wrap: wrap;
+        }
+
+        .copy-btn {
+          min-height: 44px;
+        }
+
+        .empty-cta {
+          min-height: 44px;
+        }
+
+        .summary-text {
+          font-size: 1.09375rem;
+        }
+
+        .stats-grid {
+          gap: 10px;
+        }
+
+        .stat-value {
+          font-size: 1rem;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand" id="top">TextTidy</a>
+        <button type="button" class="header-action" id="clear-btn" disabled>
+          Clear selection
+        </button>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="container">
+        <div class="intro">
+          <h1>Clearer summaries from longer paragraphs.</h1>
+          <p>
+            Choose one of four prepared sample passages and switch between short and medium
+            summaries—no AI or network calls required.
+          </p>
+        </div>
+
+        <div class="workspace">
+          <!-- Left column: sample selector -->
+          <section aria-labelledby="samples-heading">
+            <div class="section-heading">
+              <h2 class="section-label" id="samples-heading">Sample paragraphs</h2>
+              <span class="section-meta" id="sample-count">4 topics</span>
+            </div>
+
+            <div class="topic-list" id="topic-list" role="group" aria-label="Sample paragraphs"></div>
+          </section>
+
+          <!-- Right column: length toggle + summary result card + original text -->
+          <section class="result-column" aria-labelledby="result-heading">
+            <div class="result-toolbar">
+              <h2 class="section-label" id="result-heading">Summary</h2>
+              <div
+                class="segmented"
+                id="length-toggle"
+                role="radiogroup"
+                aria-label="Summary length"
+                data-length="short"
+              >
+                <span class="segmented-thumb" aria-hidden="true"></span>
+                <button
+                  type="button"
+                  class="segmented-btn"
+                  role="radio"
+                  aria-checked="true"
+                  data-length-option="short"
+                >
+                  Short
+                </button>
+                <button
+                  type="button"
+                  class="segmented-btn"
+                  role="radio"
+                  aria-checked="false"
+                  data-length-option="medium"
+                >
+                  Medium
+                </button>
+              </div>
+            </div>
+
+            <div class="result-card" id="result-card">
+              <div class="empty-state" id="empty-state">
+                <svg
+                  class="empty-icon"
+                  viewBox="0 0 48 48"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="8" y="6" width="32" height="36" rx="5" />
+                  <line x1="16" y1="16" x2="32" y2="16" />
+                  <line x1="16" y1="23" x2="32" y2="23" />
+                  <line x1="16" y1="30" x2="25" y2="30" />
+                </svg>
+                <h2>No paragraph selected</h2>
+                <p>
+                  Pick a sample topic on the left to view its prepared summary, compare word
+                  counts, and copy the result.
+                </p>
+                <button type="button" class="empty-cta" id="try-first-btn">
+                  Try first sample
+                </button>
+              </div>
+
+              <div class="summary-content" id="summary-content" hidden>
+                <div class="result-header">
+                  <div class="result-heading-group">
+                    <h3 class="result-title" id="summary-title"></h3>
+                    <p class="result-subtitle" id="summary-subtitle"></p>
+                  </div>
+                  <button
+                    type="button"
+                    class="copy-btn"
+                    id="copy-btn"
+                    aria-label="Copy summary to clipboard"
+                  >
+                    <svg
+                      id="copy-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                    <svg
+                      id="check-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      hidden
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    <span id="copy-label">Copy summary</span>
+                  </button>
+                </div>
+
+                <div class="summary-body">
+                  <p class="summary-text" id="summary-text"></p>
+                </div>
+
+                <div class="stats-strip">
+                  <div class="stats-grid">
+                    <div class="stat-item">
+                      <span class="stat-label">Original</span>
+                      <span class="stat-value" id="original-words">0 words</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">Summary</span>
+                      <span class="stat-value" id="summary-words">0 words</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">Reduction</span>
+                      <span class="stat-value is-accent" id="reduction-pct">0%</span>
+                    </div>
+                  </div>
+                  <div
+                    class="ratio-track"
+                    role="img"
+                    id="ratio-bar-label"
+                    aria-label="Summary length relative to original paragraph"
+                  >
+                    <div class="ratio-fill" id="ratio-fill"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="original-panel" id="original-panel" hidden>
+              <div class="section-heading">
+                <h2 class="section-label" id="original-heading">Original paragraph</h2>
+                <span class="section-meta" id="original-meta"></span>
+              </div>
+              <p class="original-text" id="original-text"></p>
+            </div>
+            <p class="length-hint" id="length-hint">
+              Concise one-sentence takeaway capturing the core point.
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p class="footer-text">
+          TextTidy &middot; Uses prepared sample summaries stored locally in this page, with no AI or external APIs.
+        </p>
+      </div>
+    </footer>
+
+    <div class="sr-only" aria-live="polite" id="live-region"></div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // Prepared sample passages and hand-written summaries (no AI or API calls)
+        var SAMPLES = [
+          {
+            id: 'urban-trees',
+            index: '01',
+            title: 'Urban Tree Canopies',
+            category: 'Cities & climate',
+            original:
+              'Mature street trees do far more than soften concrete skylines. During summer heatwaves, shaded sidewalks can measure several degrees cooler than exposed asphalt, easing strain on city power grids as fewer air conditioners run at peak capacity. Root systems also act like quiet sponges during heavy storms, slowing rainwater runoff before it overwhelms drains and carries street pollutants into nearby rivers. Because saplings need years to establish broad canopies, urban planners increasingly protect existing groves and pair drought-tolerant species with wider soil trenches so roots can thrive beside sidewalks and utility lines.',
+            summaries: {
+              short:
+                'Mature urban trees cool summer streets, absorb stormwater runoff, and take years to grow, prompting planners to protect existing groves.',
+              medium:
+                'Street trees provide measurable relief in cities by shading hot asphalt, lowering peak cooling demand, and absorbing rainwater before it floods storm drains. Because mature canopies develop slowly, urban planners now prioritize preserving established trees and planting resilient species with larger soil trenches so they survive alongside infrastructure.'
+            }
+          },
+          {
+            id: 'hydrothermal-vents',
+            index: '02',
+            title: 'Deep-Sea Hydrothermal Vents',
+            category: 'Ocean science',
+            original:
+              'Far below the reach of sunlight, mineral-rich plumes erupt from cracks along the ocean floor where tectonic plates pull apart. These hydrothermal vents heat surrounding seawater to extreme temperatures while releasing dissolved hydrogen sulfide and trace metals into the dark abyss. Rather than relying on photosynthesis, dense colonies of bacteria harvest chemical energy from those compounds to produce food. Giant tube worms, pale crabs, and shrimp gather around the vents to feed on the microbes, creating self-contained ecosystems that persist in crushing pressure and pitch darkness.',
+            summaries: {
+              short:
+                'Deep-sea hydrothermal vents release mineral-rich plumes that power bacteria-based ecosystems thriving without sunlight.',
+              medium:
+                'Along spreading tectonic boundaries, hydrothermal vents discharge superheated water packed with hydrogen sulfide and metals into the dark ocean floor. Specialized bacteria turn that chemical energy into food, supporting entire communities of tube worms, crabs, and shrimp that live under immense pressure without any sunlight.'
+            }
+          },
+          {
+            id: 'reading-typography',
+            index: '03',
+            title: 'Typography & Reading Comfort',
+            category: 'Design craft',
+            original:
+              'Good reading typography rarely calls attention to itself. When line length stretches too wide across a desktop screen, readers lose their place while sweeping back to the start of the next line; keeping text near sixty to seventy characters per line creates a calm, effortless rhythm. Generous line spacing prevents tall letters from colliding with descenders above them, while subtle contrast between headings and body copy lets the eye scan structure immediately. Even on dark backgrounds, toning down pure white ink helps reduce glare during long reading sessions.',
+            summaries: {
+              short:
+                'Comfortable typography relies on balanced line lengths, generous spacing, clear hierarchy, and softened contrast so reading feels effortless.',
+              medium:
+                'Effective typography supports comprehension quietly instead of drawing focus to itself. Limiting lines to roughly sixty to seventy characters keeps the eye from losing track, ample line height improves clarity, and clear heading contrast aids scanning. On dark screens, slightly softened text colors reduce glare over extended sessions.'
+            }
+          },
+          {
+            id: 'solid-state-batteries',
+            index: '04',
+            title: 'Solid-State Batteries',
+            category: 'Energy tech',
+            original:
+              'Conventional lithium-ion batteries rely on liquid electrolytes to shuttle ions between electrodes, a design that works reliably yet introduces flammability risks and limits how densely energy can be packed. Solid-state batteries replace that flammable liquid with thin ceramic, glass, or polymer layers capable of working with pure lithium metal anodes. In laboratory prototypes, the shift promises longer driving ranges and faster charging times alongside improved thermal stability. Scaling production remains difficult, however, because microscopic cracks can still form where brittle solid layers expand and contract across repeated charge cycles.',
+            summaries: {
+              short:
+                'Solid-state batteries replace flammable liquid electrolytes for higher energy density and safety, though durable manufacturing remains challenging.',
+              medium:
+                'Unlike conventional lithium-ion cells that use liquid electrolytes, solid-state batteries rely on solid ceramic, glass, or polymer layers. This allows denser lithium-metal designs with better heat safety and faster charging in early tests, but engineers still face hurdles preventing microscopic cracks during repeated expansion and contraction.'
+            }
+          }
+        ];
+
+        var LENGTH_HINTS = {
+          short: 'Concise one-sentence takeaway capturing the core point.',
+          medium: 'Balanced two-sentence overview preserving key supporting details.'
+        };
+
+        // Pure helper functions (kept clean & deterministic)
+        function countWords(text) {
+          if (typeof text !== 'string') return 0;
+          var trimmed = text.trim();
+          if (!trimmed) return 0;
+          return trimmed.split(/\s+/).length;
+        }
+
+        function formatWordCount(count) {
+          return count + (count === 1 ? ' word' : ' words');
+        }
+
+        function calculateReductionPercent(originalCount, summaryCount) {
+          if (!originalCount || originalCount <= 0) return 0;
+          var ratio = (originalCount - summaryCount) / originalCount;
+          return Math.max(0, Math.min(100, Math.round(ratio * 100)));
+        }
+
+        function getSampleById(list, id) {
+          for (var i = 0; i < list.length; i += 1) {
+            if (list[i].id === id) return list[i];
+          }
+          return null;
+        }
+
+        function getSummaryPayload(sample, length) {
+          if (!sample) return null;
+          var key = length === 'medium' ? 'medium' : 'short';
+          var summaryText = sample.summaries[key];
+          var originalWords = countWords(sample.original);
+          var summaryWords = countWords(summaryText);
+          var reduction = calculateReductionPercent(originalWords, summaryWords);
+          var ratio = originalWords > 0 ? Math.min(1, summaryWords / originalWords) : 0;
+
+          return {
+            title: sample.title,
+            category: sample.category,
+            length: key,
+            lengthLabel: key === 'medium' ? 'Medium summary' : 'Short summary',
+            originalText: sample.original,
+            summaryText: summaryText,
+            originalWords: originalWords,
+            summaryWords: summaryWords,
+            reductionPercent: reduction,
+            ratio: ratio
+          };
+        }
+
+        // Application state
+        var state = {
+          selectedId: null,
+          length: 'short'
+        };
+
+        // DOM references
+        var topicListEl = document.getElementById('topic-list');
+        var sampleCountEl = document.getElementById('sample-count');
+        var lengthToggleEl = document.getElementById('length-toggle');
+        var lengthButtons = lengthToggleEl.querySelectorAll('[data-length-option]');
+        var lengthHintEl = document.getElementById('length-hint');
+        var clearBtn = document.getElementById('clear-btn');
+        var tryFirstBtn = document.getElementById('try-first-btn');
+
+        var emptyStateEl = document.getElementById('empty-state');
+        var summaryContentEl = document.getElementById('summary-content');
+        var summaryTitleEl = document.getElementById('summary-title');
+        var summarySubtitleEl = document.getElementById('summary-subtitle');
+        var summaryTextEl = document.getElementById('summary-text');
+        var originalWordsEl = document.getElementById('original-words');
+        var summaryWordsEl = document.getElementById('summary-words');
+        var reductionPctEl = document.getElementById('reduction-pct');
+        var ratioFillEl = document.getElementById('ratio-fill');
+        var ratioBarLabelEl = document.getElementById('ratio-bar-label');
+
+        var originalPanelEl = document.getElementById('original-panel');
+        var originalMetaEl = document.getElementById('original-meta');
+        var originalTextEl = document.getElementById('original-text');
+
+        var copyBtn = document.getElementById('copy-btn');
+        var copyIconEl = document.getElementById('copy-icon');
+        var checkIconEl = document.getElementById('check-icon');
+        var copyLabelEl = document.getElementById('copy-label');
+        var liveRegionEl = document.getElementById('live-region');
+
+        var copyTimer = null;
+        var fadeTimer = null;
+
+        function announce(message) {
+          if (!liveRegionEl) return;
+          liveRegionEl.textContent = '';
+          window.requestAnimationFrame(function () {
+            liveRegionEl.textContent = message;
+          });
+        }
+
+        function resetCopyButton() {
+          if (copyTimer) {
+            window.clearTimeout(copyTimer);
+            copyTimer = null;
+          }
+          copyBtn.classList.remove('is-copied');
+          copyIconEl.hidden = false;
+          checkIconEl.hidden = true;
+          copyLabelEl.textContent = 'Copy summary';
+        }
+
+        function renderTopics() {
+          sampleCountEl.textContent = SAMPLES.length + ' topics';
+          topicListEl.innerHTML = '';
+
+          SAMPLES.forEach(function (sample) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'topic-card';
+            btn.setAttribute('data-sample-id', sample.id);
+            btn.setAttribute('aria-pressed', state.selectedId === sample.id ? 'true' : 'false');
+
+            var idx = document.createElement('span');
+            idx.className = 'topic-index';
+            idx.textContent = sample.index;
+
+            var title = document.createElement('span');
+            title.className = 'topic-title';
+            title.textContent = sample.title;
+
+            var meta = document.createElement('span');
+            meta.className = 'topic-meta';
+            meta.textContent = sample.category + ' · ' + formatWordCount(countWords(sample.original));
+
+            var excerpt = document.createElement('span');
+            excerpt.className = 'topic-excerpt';
+            excerpt.textContent = sample.original;
+
+            btn.appendChild(idx);
+            btn.appendChild(title);
+            btn.appendChild(meta);
+            btn.appendChild(excerpt);
+
+            btn.addEventListener('click', function () {
+              selectSample(sample.id);
+            });
+
+            topicListEl.appendChild(btn);
+          });
+        }
+
+        function syncTopicSelectionUI() {
+          var cards = topicListEl.querySelectorAll('.topic-card');
+          cards.forEach(function (card) {
+            var isSelected = card.getAttribute('data-sample-id') === state.selectedId;
+            card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+          });
+        }
+
+        function syncLengthToggleUI() {
+          lengthToggleEl.setAttribute('data-length', state.length);
+          lengthButtons.forEach(function (btn) {
+            var active = btn.getAttribute('data-length-option') === state.length;
+            btn.setAttribute('aria-checked', active ? 'true' : 'false');
+          });
+          lengthHintEl.textContent = LENGTH_HINTS[state.length];
+        }
+
+        function applySummaryToDOM(payload) {
+          summaryTitleEl.textContent = payload.title;
+          summarySubtitleEl.textContent = payload.lengthLabel + ' · ' + payload.category;
+          summaryTextEl.textContent = payload.summaryText;
+          originalWordsEl.textContent = formatWordCount(payload.originalWords);
+          summaryWordsEl.textContent = formatWordCount(payload.summaryWords);
+          reductionPctEl.textContent = payload.reductionPercent + '%';
+          ratioFillEl.style.transform = 'scaleX(' + payload.ratio.toFixed(4) + ')';
+          ratioBarLabelEl.setAttribute(
+            'aria-label',
+            'Summary is ' + (100 - payload.reductionPercent) + '% of the original length'
+          );
+          originalMetaEl.textContent = formatWordCount(payload.originalWords);
+          originalTextEl.textContent = payload.originalText;
+        }
+
+        function triggerFadeIn() {
+          if (fadeTimer) {
+            window.clearTimeout(fadeTimer);
+            fadeTimer = null;
+          }
+          summaryContentEl.classList.add('is-updating');
+          // Force reflow so the opacity/transform transition replays reliably
+          void summaryContentEl.offsetWidth;
+          summaryContentEl.classList.remove('is-updating');
+        }
+
+        function renderResult(animate) {
+          var sample = getSampleById(SAMPLES, state.selectedId);
+          clearBtn.disabled = !sample;
+
+          if (!sample) {
+            emptyStateEl.hidden = false;
+            summaryContentEl.hidden = true;
+            originalPanelEl.hidden = true;
+            ratioFillEl.style.transform = 'scaleX(0)';
+            resetCopyButton();
+            return;
+          }
+
+          var payload = getSummaryPayload(sample, state.length);
+          var wasHidden = summaryContentEl.hidden;
+
+          emptyStateEl.hidden = true;
+          summaryContentEl.hidden = false;
+          originalPanelEl.hidden = false;
+
+          if (!animate || wasHidden) {
+            applySummaryToDOM(payload);
+            triggerFadeIn();
+            announce(
+              payload.lengthLabel +
+                ' for ' +
+                payload.title +
+                ' displayed. ' +
+                formatWordCount(payload.summaryWords) +
+                '.'
+            );
+            return;
+          }
+
+          if (fadeTimer) {
+            window.clearTimeout(fadeTimer);
+          }
+          summaryContentEl.classList.add('is-updating');
+          fadeTimer = window.setTimeout(function () {
+            applySummaryToDOM(payload);
+            summaryContentEl.classList.remove('is-updating');
+            announce(
+              payload.lengthLabel +
+                ' for ' +
+                payload.title +
+                ' displayed. ' +
+                formatWordCount(payload.summaryWords) +
+                '.'
+            );
+            fadeTimer = null;
+          }, 110);
+        }
+
+        function selectSample(id) {
+          var changed = state.selectedId !== id;
+          state.selectedId = id;
+          resetCopyButton();
+          syncTopicSelectionUI();
+          if (changed || summaryContentEl.hidden) {
+            renderResult(true);
+          }
+        }
+
+        function setLength(nextLength) {
+          if (nextLength !== 'short' && nextLength !== 'medium') return;
+          if (state.length === nextLength) return;
+          state.length = nextLength;
+          resetCopyButton();
+          syncLengthToggleUI();
+          if (state.selectedId) {
+            renderResult(true);
+          }
+        }
+
+        function clearSelection() {
+          if (!state.selectedId) return;
+          state.selectedId = null;
+          resetCopyButton();
+          syncTopicSelectionUI();
+          renderResult(false);
+          announce('Selection cleared.');
+        }
+
+        function fallbackCopyText(text) {
+          var textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          var success = false;
+          try {
+            success = document.execCommand('copy');
+          } catch (_err) {
+            success = false;
+          }
+          document.body.removeChild(textarea);
+          return success;
+        }
+
+        function handleCopy() {
+          var sample = getSampleById(SAMPLES, state.selectedId);
+          if (!sample) return;
+          var text = sample.summaries[state.length];
+
+          function markCopied() {
+            copyBtn.classList.add('is-copied');
+            copyIconEl.hidden = true;
+            checkIconEl.hidden = false;
+            copyLabelEl.textContent = 'Copied';
+            announce('Summary copied to clipboard.');
+            if (copyTimer) window.clearTimeout(copyTimer);
+            copyTimer = window.setTimeout(resetCopyButton, 2000);
+          }
+
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard
+              .writeText(text)
+              .then(markCopied)
+              .catch(function () {
+                if (fallbackCopyText(text)) {
+                  markCopied();
+                } else {
+                  copyLabelEl.textContent = 'Press Ctrl+C';
+                  announce('Could not copy automatically.');
+                }
+              });
+          } else if (fallbackCopyText(text)) {
+            markCopied();
+          } else {
+            copyLabelEl.textContent = 'Press Ctrl+C';
+            announce('Could not copy automatically.');
+          }
+        }
+
+        // Event wiring
+        lengthButtons.forEach(function (btn, idx) {
+          btn.addEventListener('click', function () {
+            setLength(btn.getAttribute('data-length-option'));
+          });
+
+          btn.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+              event.preventDefault();
+              var next = lengthButtons[(idx + 1) % lengthButtons.length];
+              next.focus();
+              setLength(next.getAttribute('data-length-option'));
+            } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              var prev = lengthButtons[(idx - 1 + lengthButtons.length) % lengthButtons.length];
+              prev.focus();
+              setLength(prev.getAttribute('data-length-option'));
+            }
+          });
+        });
+
+        clearBtn.addEventListener('click', clearSelection);
+        tryFirstBtn.addEventListener('click', function () {
+          selectSample(SAMPLES[0].id);
+        });
+        copyBtn.addEventListener('click', handleCopy);
+
+        // Initial render (empty state)
+        renderTopics();
+        syncLengthToggleUI();
+        renderResult(false);
+      })();
+    </script>
+  </body>
+</html>
